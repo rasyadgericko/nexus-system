@@ -8,80 +8,6 @@
 /* ── Init lucide icons ─────────────────────────────────────── */
 lucide.createIcons();
 
-/* ── Hero background boxes ─────────────────────────────────── */
-(function initHeroBoxes() {
-  const container = document.getElementById('hero-boxes-container');
-  if (!container) return;
-
-  // Reduced from 150×100 (15 000 nodes) → 80×60 (4 800 nodes) for DOM performance
-  const COLS = 80;
-  const ROWS = 60;
-
-  const colors = [
-    'rgb(163 230 53)',   // lime-400 (brand green)
-    'rgb(190 242 100)',  // lime-300 (lighter green)
-    'rgb(132 204 22)',   // lime-500 (deeper green)
-    'rgb(255 255 255)',  // white
-    'rgb(240 253 244)',  // near-white with green tint
-  ];
-
-  const getColor = () => colors[Math.floor(Math.random() * colors.length)];
-
-  // SVG plus icon (placed at every even col/row intersection)
-  const plusPath = 'M12 6v12m6-6H6';
-  const makePlus = () => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'hb-plus');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', plusPath);
-    svg.appendChild(path);
-    return svg;
-  };
-
-  const build = () => {
-    // Build the whole grid in a DocumentFragment — single reflow on insert
-    const wrap = document.createElement('div');
-    wrap.className = 'hb-wrap';
-
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < COLS; i++) {
-      const col = document.createElement('div');
-      col.className = 'hb-col';
-      for (let j = 0; j < ROWS; j++) {
-        const cell = document.createElement('div');
-        cell.className = 'hb-cell';
-        if (i % 2 === 0 && j % 2 === 0) cell.appendChild(makePlus());
-        col.appendChild(cell);
-      }
-      frag.appendChild(col);
-    }
-    wrap.appendChild(frag);
-    container.appendChild(wrap);
-
-    // Event delegation — one listener per event, not 4 800
-    wrap.addEventListener('mouseover', (e) => {
-      const cell = e.target.closest('.hb-cell');
-      if (!cell) return;
-      cell.style.transition = 'none';
-      cell.style.backgroundColor = getColor();
-    });
-
-    wrap.addEventListener('mouseout', (e) => {
-      const cell = e.target.closest('.hb-cell');
-      if (!cell || cell.contains(e.relatedTarget)) return;
-      cell.style.transition = 'background-color 2s ease';
-      cell.style.backgroundColor = '';
-    });
-  };
-
-  // Defer grid build to idle time — purely decorative, never on critical path
-  if (typeof requestIdleCallback !== 'undefined') {
-    requestIdleCallback(build, { timeout: 800 });
-  } else {
-    setTimeout(build, 0);
-  }
-})();
 
 /* ── Navbar scroll behaviour ───────────────────────────────── */
 (function initNavbar() {
@@ -113,7 +39,7 @@ lucide.createIcons();
     if (icon) {
       const isOpen = menu.classList.contains('open');
       icon.setAttribute('data-lucide', isOpen ? 'x' : 'menu');
-      lucide.createIcons();
+      lucide.createIcons({ nodes: [btn] });
     }
   });
 
@@ -265,99 +191,6 @@ lucide.createIcons();
   counters.forEach(el => observer.observe(el));
 })();
 
-/* ── Testimonial carousel ──────────────────────────────────── */
-(function initTestimonialCarousel() {
-  const viewport = document.querySelector('.testimonial-viewport');
-  const track    = document.getElementById('testimonial-track');
-  const prevBtn  = document.getElementById('testimonial-prev');
-  const nextBtn  = document.getElementById('testimonial-next');
-  const dotsWrap = document.getElementById('testimonial-dots');
-
-  if (!track || !viewport) return;
-
-  const cards   = Array.from(track.children);
-  const total   = cards.length;
-  let current   = 0;
-  let autoTimer = null;
-
-  const getVisibleCount = () => {
-    if (window.innerWidth >= 1024) return 3;
-    if (window.innerWidth >= 640)  return 2;
-    return 1;
-  };
-
-  // Max index so the last page fills the container without over-scrolling
-  const getMaxIndex = () => Math.max(0, total - getVisibleCount());
-
-  // Build dots
-  if (dotsWrap) {
-    cards.forEach((_, i) => {
-      const dot = document.createElement('button');
-      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
-      dot.style.cssText = 'width:6px; height:6px; padding:0; border:none; border-radius:0; flex-shrink:0; background:#3f3f46; transition:width 0.3s, background 0.3s; cursor:pointer;';
-      dot.addEventListener('click', () => goTo(i));
-      dotsWrap.appendChild(dot);
-    });
-  }
-
-  const updateDots = () => {
-    if (!dotsWrap) return;
-    Array.from(dotsWrap.children).forEach((dot, i) => {
-      dot.style.width      = i === current ? '20px' : '6px';
-      dot.style.background = i === current ? '#a3e635' : '#3f3f46';
-    });
-  };
-
-  // Core: translate by pixel width of one card (= container ÷ visibleCount)
-  // Wraps: past max → 0, below 0 → max
-  const goTo = (idx) => {
-    const max = getMaxIndex();
-    if (idx > max) idx = 0;
-    if (idx < 0)   idx = max;
-    current = idx;
-
-    const containerWidth = viewport.offsetWidth;
-    const cardWidth      = containerWidth / getVisibleCount();
-    track.style.transform = `translateX(${-current * cardWidth}px)`;
-    updateDots();
-  };
-
-  const startAuto = () => {
-    stopAuto();
-    autoTimer = setInterval(() => goTo(current + 1), 5000);
-  };
-  const stopAuto = () => { clearInterval(autoTimer); autoTimer = null; };
-
-  if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); startAuto(); });
-  if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); startAuto(); });
-
-  // Pause on hover
-  track.addEventListener('mouseenter', stopAuto);
-  track.addEventListener('mouseleave', startAuto);
-
-  // Touch / swipe
-  let touchStartX = 0;
-  track.addEventListener('touchstart', e => {
-    touchStartX = e.touches[0].clientX;
-    stopAuto();
-  }, { passive: true });
-  track.addEventListener('touchend', e => {
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 44) goTo(diff > 0 ? current + 1 : current - 1);
-    startAuto();
-  });
-
-  // Recalculate on resize without debounce lag
-  let resizeRaf;
-  window.addEventListener('resize', () => {
-    cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => goTo(current));
-  });
-
-  goTo(0);
-  startAuto();
-})();
-
 /* ── Comparison table hover ────────────────────────────────── */
 (function initCompareHover() {
   document.querySelectorAll('.compare-row').forEach(row => {
@@ -381,7 +214,80 @@ lucide.createIcons();
     const rect = ctaBorder.getBoundingClientRect();
     cursor.style.setProperty('--cx', `${e.clientX - rect.left}px`);
     cursor.style.setProperty('--cy', `${e.clientY - rect.top}px`);
-  });
+  }, { passive: true });
+})();
+
+/* ── Scramble text (hacker cypher effect) ───────────────────── */
+(function initScramble() {
+  const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%_/\\<>|?!';
+
+  const scramble = (el) => {
+    const duration = parseInt(el.dataset.scrambleDuration || '900');
+    const textNodes = [];
+
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        textNodes.push({ node, original: node.textContent });
+      } else {
+        node.childNodes.forEach(walk);
+      }
+    };
+    walk(el);
+
+    if (!textNodes.length) return;
+
+    const totalChars = textNodes.reduce((sum, t) => sum + t.original.length, 0);
+    const start = performance.now();
+
+    const tick = (now) => {
+      const progress    = Math.min((now - start) / duration, 1);
+      const resolved    = Math.floor(progress * totalChars);
+      let idx = 0;
+
+      textNodes.forEach(({ node, original }) => {
+        let out = '';
+        for (let i = 0; i < original.length; i++) {
+          const ch   = original[i];
+          const pass = ch === ' ' || ch === '\n' || ch === '\t' || ch === '\u00a0';
+          out += (idx < resolved || pass)
+            ? ch
+            : CHARS[Math.floor(Math.random() * CHARS.length)];
+          idx++;
+        }
+        node.textContent = out;
+      });
+
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        textNodes.forEach(({ node, original }) => { node.textContent = original; });
+      }
+    };
+
+    requestAnimationFrame(tick);
+  };
+
+  const els = document.querySelectorAll('[data-scramble]');
+  if (!els.length) return;
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const delay = parseInt(entry.target.dataset.scrambleDelay || '0');
+          if (delay > 0) {
+            setTimeout(() => scramble(entry.target), delay);
+          } else {
+            scramble(entry.target);
+          }
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.3 }
+  );
+
+  els.forEach(el => observer.observe(el));
 })();
 
 /* ── Active nav link highlighting ──────────────────────────── */

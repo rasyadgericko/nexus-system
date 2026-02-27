@@ -561,75 +561,89 @@ body {
   pointer-events: auto;
 }
 
-/* ---------- Hero background boxes ---------- */
+/* ---------- Hero falling pattern background ---------- */
 
-/* Edge mask: invisible at center (shows boxes), solid black at edges */
-.hero-boxes-mask {
+.falling-pattern-bg {
   position: absolute;
   inset: 0;
-  background: #000000;
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 30%, black 75%);
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 30%, black 75%);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Skewed isometric wrapper — mirrors the Aceternity transform exactly */
-.hb-wrap {
-  position: absolute;
-  left: 25%;
-  top: -25%;
-  display: flex;
-  transform: translate(-40%, -60%) skewX(-48deg) skewY(14deg) scale(0.675) translateZ(0);
+  overflow: hidden;
   z-index: 0;
 }
 
-/* Each vertical column of cells */
-.hb-col {
-  width: 64px;
-  border-left: 1px solid rgba(51, 65, 85, 0.45);
-}
-
-/* Individual cell */
-.hb-cell {
-  width: 64px;
-  height: 32px;
-  border-right: 1px solid rgba(51, 65, 85, 0.45);
-  border-top: 1px solid rgba(51, 65, 85, 0.45);
-  position: relative;
-  transition: background-color 2s ease;
-}
-
-/* SVG plus icon at even intersections */
-.hb-plus {
+/* 20 gradient layers animated via transform (GPU composited — no repaint) */
+.falling-pattern-lines {
   position: absolute;
-  width: 40px;
-  height: 24px;
-  top: -14px;
-  left: -22px;
+  top: -350px;               /* overshoots above; moves down into view during animation */
+  left: 0;
+  right: 0;
+  height: calc(100% + 350px);
+  background-image:
+    radial-gradient(2px 100px at  60px 180px, rgba(163,230,53,0.22), transparent),
+    radial-gradient(2px  80px at 130px  50px, rgba(163,230,53,0.15), transparent),
+    radial-gradient(2px 130px at 200px 280px, rgba(163,230,53,0.25), transparent),
+    radial-gradient(2px  60px at 270px 140px, rgba(163,230,53,0.18), transparent),
+    radial-gradient(2px 110px at 340px  80px, rgba(163,230,53,0.20), transparent),
+    radial-gradient(2px  90px at 410px 230px, rgba(163,230,53,0.17), transparent),
+    radial-gradient(2px 150px at 480px 120px, rgba(163,230,53,0.28), transparent),
+    radial-gradient(2px  70px at 540px 300px, rgba(163,230,53,0.14), transparent),
+    radial-gradient(2px 120px at 600px  60px, rgba(163,230,53,0.22), transparent),
+    radial-gradient(2px  85px at 660px 200px, rgba(163,230,53,0.16), transparent),
+    radial-gradient(2px 135px at 720px 160px, rgba(163,230,53,0.24), transparent),
+    radial-gradient(2px  95px at 775px 320px, rgba(163,230,53,0.18), transparent),
+    radial-gradient(2px 105px at 830px  90px, rgba(163,230,53,0.20), transparent),
+    radial-gradient(2px  75px at 880px 250px, rgba(163,230,53,0.15), transparent),
+    radial-gradient(2px 160px at 930px 130px, rgba(163,230,53,0.26), transparent),
+    radial-gradient(2px  65px at  30px 310px, rgba(163,230,53,0.13), transparent),
+    radial-gradient(2px 115px at 165px 200px, rgba(163,230,53,0.19), transparent),
+    radial-gradient(2px  80px at 370px 280px, rgba(163,230,53,0.15), transparent),
+    radial-gradient(2px 140px at 580px 340px, rgba(163,230,53,0.21), transparent),
+    radial-gradient(2px  90px at 800px  40px, rgba(163,230,53,0.17), transparent);
+  background-size: 1000px 350px;
+  will-change: transform;
+  animation: falling-lines 10s linear infinite;
+}
+
+@keyframes falling-lines {
+  from { transform: translateY(0); }
+  to   { transform: translateY(350px); }   /* one tile-height = seamless loop */
+}
+
+/* Dot-grid overlay — texture without any backdrop-filter */
+.falling-pattern-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 50% 50%, transparent 0, transparent 2px, #000000 2px);
+  background-size: 8px 8px;
   pointer-events: none;
-  overflow: visible;
-  fill: none;
-  stroke: rgba(51, 65, 85, 0.5);
-  stroke-width: 1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
-/* ---------- Testimonial carousel ---------- */
-.testimonial-viewport {
+/* ---------- Testimonial marquee ---------- */
+.mq-wrap {
   overflow: hidden;
-  position: relative;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image:         linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
 }
 
-/* Cards: explicit fractional widths that match the JS visibleCount */
-.testimonial-card {
-  width: 100%;
+.mq-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.mq-track--left  { animation: mq-left  42s linear infinite; }
+.mq-track--right { animation: mq-right 55s linear infinite; }
+
+@keyframes mq-left  { from { transform: translateX(0);    } to { transform: translateX(-50%); } }
+@keyframes mq-right { from { transform: translateX(-50%); } to { transform: translateX(0);    } }
+
+.mq-card {
+  width: 340px;
   flex-shrink: 0;
-}
-@media (min-width: 640px) {
-  .testimonial-card { width: 50%; }
-}
-@media (min-width: 1024px) {
-  .testimonial-card { width: 33.333%; }
+  background: #050505;
+  border-right: 1px solid #18181b;
+  padding: 1.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 210px;
 }
